@@ -81,7 +81,6 @@ class _SeniorSettingsScreenState extends State<SeniorSettingsScreen> {
                   _SectionTitle('데이터 관리'),
                   const SizedBox(height: 10),
                   _DataActionGrid(
-                    onBackup: () => _showComingSoon('데이터 백업'),
                     onDeviceChange: () => _showDeviceChangeInfo(),
                     onReset: () => _confirmClearData(),
                   ),
@@ -376,17 +375,6 @@ class _SeniorSettingsScreenState extends State<SeniorSettingsScreen> {
       context,
       MaterialPageRoute(builder: (_) => const SeniorMainScreen()),
       (_) => false,
-    );
-  }
-
-  void _showComingSoon(String feature) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$feature 기능은 준비 중이에요',
-            style: const TextStyle(fontSize: 16)),
-        duration: const Duration(seconds: 2),
-        behavior: SnackBarBehavior.floating,
-      ),
     );
   }
 
@@ -765,12 +753,10 @@ class _GuardianCard extends StatelessWidget {
 // ── 데이터 관리 그리드 ────────────────────────────────────────────────────────
 
 class _DataActionGrid extends StatelessWidget {
-  final VoidCallback onBackup;
   final VoidCallback onDeviceChange;
   final VoidCallback onReset;
 
   const _DataActionGrid({
-    required this.onBackup,
     required this.onDeviceChange,
     required this.onReset,
   });
@@ -779,16 +765,6 @@ class _DataActionGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(
-          child: _DataActionTile(
-            icon: Icons.cloud_upload_outlined,
-            label: '데이터 백업',
-            color: const Color(0xFFE8896A),
-            badge: '준비중',
-            onTap: onBackup,
-          ),
-        ),
-        const SizedBox(width: 10),
         Expanded(
           child: _DataActionTile(
             icon: Icons.smartphone_rounded,
@@ -815,7 +791,6 @@ class _DataActionTile extends StatelessWidget {
   final IconData icon;
   final String label;
   final Color color;
-  final String? badge;
   final VoidCallback onTap;
 
   const _DataActionTile({
@@ -823,7 +798,6 @@ class _DataActionTile extends StatelessWidget {
     required this.label,
     required this.color,
     required this.onTap,
-    this.badge,
   });
 
   @override
@@ -839,39 +813,14 @@ class _DataActionTile extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(icon, color: color, size: 26),
-                ),
-                if (badge != null)
-                  Positioned(
-                    top: -6,
-                    right: -6,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF999999),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        badge!,
-                        style: const TextStyle(
-                            fontSize: 10,
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ),
-              ],
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(icon, color: color, size: 26),
             ),
             const SizedBox(height: 10),
             Text(
