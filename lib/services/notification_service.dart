@@ -107,6 +107,17 @@ class NotificationService {
     }
   }
 
+  /// 지금 로그인한 계정에 이 기기의 FCM 토큰 저장 (계정 전환 후). 실패는 무시.
+  static Future<void> registerFcmToken() async {
+    try {
+      final token = await _messaging.getToken();
+      if (token != null) await FirestoreService.saveFcmToken(token);
+    } catch (_) {}
+  }
+
+  /// 이 기기에 걸린 모든 로컬 알람·알림 제거
+  static Future<void> cancelEverything() => _local.cancelAll();
+
   /// 알림 응답 콜백 — 알람 인텐트로 앱이 깨어났을 때(풀스크린 자동실행 또는 배너 탭)
   /// - 화면 OFF였음(자동실행): 풀스크린 알람 화면으로 이동
   /// - 화면 ON이었음(사용자 배너 탭): 풀스크린 안 띄우고 앱만 정상적으로 열림
