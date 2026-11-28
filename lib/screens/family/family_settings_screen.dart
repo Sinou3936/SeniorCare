@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import '../../services/account_switch.dart';
 import '../../services/auth_service.dart';
 import '../../services/connectivity_service.dart';
 import '../../services/firestore_service.dart';
 import '../../services/prefs_service.dart';
 import '../mode_select_screen.dart';
+import '../../widgets/restore_dialogs.dart';
+import 'family_main_screen.dart';
 import '../policy_viewer_screen.dart';
 import 'family_inquiry_screen.dart';
 
@@ -64,11 +67,11 @@ class _FamilySettingsScreenState extends State<FamilySettingsScreen> {
                       children: [
                         const SizedBox(height: 20),
 
-                        // ── 업그레이드 CTA 배너 ────────────────────────
-                        _UpgradeBanner(
-                            onTap: () =>
-                                _linkWithGoogle()),
-                        const SizedBox(height: 24),
+                        // ── 업그레이드 CTA 배너 (연결 전에만) ──────────
+                        if (AuthService.isAnonymous) ...[
+                          _UpgradeBanner(onTap: () => _linkWithGoogle()),
+                          const SizedBox(height: 24),
+                        ],
 
                         // ── 부모님 연결 ────────────────────────────────
                         _SectionTitle('부모님 연결'),
@@ -222,6 +225,38 @@ class _FamilySettingsScreenState extends State<FamilySettingsScreen> {
     }
   }
 
+  /// 전에 쓰던 계정을 골랐을 때 — 확인 후 그 기록으로 전환
+  Future<void> _restoreExistingAccount() async {
+    final confirmed = await showReplaceConfirmDialog(context,
+        message: '그때 기록을 불러올까요?\n지금 연결한 부모님 대신\n그때 연결한 분이 보여요.');
+    if (!confirmed || !mounted) return;
+    final ok = await runWithLoading(context, switchToExistingAccount);
+    if (!mounted) return;
+    if (!ok) {
+      await showNoticeDialog(context,
+          title: '불러오지 못했어요', message: '잠시 후 다시 시도해주세요.');
+      return;
+    }
+    final seniorUid = await PrefsService.loadLinkedSeniorUid();
+    if (seniorUid == null) await PrefsService.clearMode();
+    if (!mounted) return;
+    await showNoticeDialog(context,
+        title: '기록을 불러왔어요',
+        message: seniorUid == null
+            ? '연결된 부모님이 없어요.\n방식을 다시 골라주세요.'
+            : '전에 연결한 부모님이 보여요.');
+    if (!mounted) return;
+    // 이전 계정을 구독하던 화면들을 버리고 새로 시작
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+          builder: (_) => seniorUid == null
+              ? const ModeSelectScreen()
+              : const FamilyMainScreen()),
+      (_) => false,
+    );
+  }
+
   Future<void> _linkWithGoogle() async {
     if (!await ensureOnline(context)) return; // 오프라인이면 안내 후 중단
     final result = await AuthService.linkWithGoogle();
@@ -230,19 +265,19 @@ class _FamilySettingsScreenState extends State<FamilySettingsScreen> {
       case 'success':
         setState(() {});
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Google 계정이 연결됐어요! 재설치해도 연결이 유지돼요.',
+          content: Text('Google 계정이 연결됐어요!\n새 폰에서는 첫 화면의 "전에 쓰던 기록 불러오기"를 눌러주세요.',
               style: TextStyle(fontSize: 16)),
-          duration: Duration(seconds: 3),
+          duration: Duration(seconds: 5),
           behavior: SnackBarBehavior.floating,
         ));
       case 'cancelled':
         break;
       case 'already_in_use':
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('이미 다른 계정에 연결된 Google 계정이에요.',
-              style: TextStyle(fontSize: 16)),
-          behavior: SnackBarBehavior.floating,
-        ));
+        await _restoreExistingAccount();
+      case 'already_linked':
+        setState(() {});
+        await showNoticeDialog(context,
+            title: '이미 연결돼 있어요', message: 'Google 계정이 연결돼 있어요.');
       default:
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('연결 중 오류가 발생했어요. 다시 시도해주세요.',

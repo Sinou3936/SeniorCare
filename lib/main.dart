@@ -9,6 +9,7 @@ import 'screens/mode_select_screen.dart';
 import 'screens/senior/senior_main_screen.dart';
 import 'screens/senior/medicine_alarm_screen.dart';
 import 'screens/family/family_main_screen.dart';
+import 'services/account_switch.dart';
 import 'services/auth_service.dart';
 import 'services/firestore_service.dart';
 import 'services/notification_service.dart';
@@ -76,24 +77,7 @@ void main() async {
   // ② 알람 재등록은 UI를 띄운 뒤 백그라운드에서 (await로 안 막음).
   //    오프라인이면 조용히 실패 — 이미 등록된 알람은 유지되고 다음 온라인 때 재등록.
   if (savedMode == 'senior') {
-    _rescheduleAlarmsInBackground();
-  }
-}
-
-/// 시니어 모드 콜드스타트 시 알람 재등록 (UI 비차단, 오프라인 안전)
-Future<void> _rescheduleAlarmsInBackground() async {
-  try {
-    final medicines = await FirestoreService.getActiveMedicines();
-    final appointments = await FirestoreService.getUpcomingAppointments();
-    final notifEnabled = await PrefsService.loadNotificationEnabled();
-    final hospitalNotifEnabled = await PrefsService.loadHospitalNotificationEnabled();
-    // cancelAll() 포함된 rescheduleAllAlarms 먼저 실행 후 병원 알람 재등록
-    if (notifEnabled) await NotificationService.rescheduleAllAlarms(medicines);
-    if (hospitalNotifEnabled) {
-      await NotificationService.rescheduleAppointmentAlarms(appointments);
-    }
-  } catch (_) {
-    // 오프라인 등 실패 시 무시 — 기존 알람 유지, 다음 실행/온라인 복귀 때 재등록
+    unawaited(rescheduleAlarmsFromServer());
   }
 }
 

@@ -135,6 +135,23 @@ class FirestoreService {
     );
   }
 
+  /// 이 계정에서 FCM 토큰 제거 (다른 계정으로 전환하기 전)
+  static Future<void> clearFcmToken() async {
+    await _users.doc(AuthService.uid).set(
+      {'fcmToken': FieldValue.delete()},
+      SetOptions(merge: true),
+    );
+  }
+
+  /// 지금 계정에 약·예약·부모님 연결 중 하나라도 있는지 (불러오기 전 확인 창용)
+  static Future<bool> hasUserData() async {
+    final medicines = await _medicines.limit(1).get();
+    if (medicines.docs.isNotEmpty) return true;
+    final appointments = await _appointments.limit(1).get();
+    if (appointments.docs.isNotEmpty) return true;
+    return await getLinkedSeniorUid() != null;
+  }
+
   /// 가족: 미복용 알림 수신 설정 저장 (Cloud Functions가 발송 전 확인)
   static Future<void> setMissedDoseNotificationEnabled(bool enabled) async {
     await _users.doc(AuthService.uid).set(

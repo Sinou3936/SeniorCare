@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import '../../services/account_switch.dart';
 import '../../services/auth_service.dart';
 import '../../services/connectivity_service.dart';
 import '../../services/firestore_service.dart';
@@ -7,6 +9,8 @@ import '../../services/notification_service.dart';
 import '../../services/prefs_service.dart';
 import '../mode_select_screen.dart';
 import '../policy_viewer_screen.dart';
+import '../../widgets/restore_dialogs.dart';
+import 'senior_main_screen.dart';
 import 'senior_my_code_screen.dart';
 
 class SeniorSettingsScreen extends StatefulWidget {
@@ -38,7 +42,7 @@ class _SeniorSettingsScreenState extends State<SeniorSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isAnonymous = AuthService.currentUser?.isAnonymous ?? true;
+    final isAnonymous = AuthService.isAnonymous;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
@@ -331,19 +335,19 @@ class _SeniorSettingsScreenState extends State<SeniorSettingsScreen> {
       case 'success':
         setState(() {});
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Google 계정이 연결됐어요! 이제 기기를 바꿔도 데이터가 유지돼요.',
+          content: Text('Google 계정이 연결됐어요!\n새 폰에서는 첫 화면의 "전에 쓰던 기록 불러오기"를 눌러주세요.',
               style: TextStyle(fontSize: 16)),
-          duration: Duration(seconds: 3),
+          duration: Duration(seconds: 5),
           behavior: SnackBarBehavior.floating,
         ));
       case 'cancelled':
         break;
       case 'already_in_use':
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('이미 다른 계정에 연결된 Google 계정이에요.',
-              style: TextStyle(fontSize: 16)),
-          behavior: SnackBarBehavior.floating,
-        ));
+        await _restoreExistingAccount();
+      case 'already_linked':
+        setState(() {});
+        await showNoticeDialog(context,
+            title: '이미 연결돼 있어요', message: 'Google 계정이 연결돼 있어요.');
       default:
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('연결 중 오류가 발생했어요. 다시 시도해주세요.',
@@ -351,6 +355,28 @@ class _SeniorSettingsScreenState extends State<SeniorSettingsScreen> {
           behavior: SnackBarBehavior.floating,
         ));
     }
+  }
+
+  /// 전에 쓰던 계정을 골랐을 때 — 확인 후 그 기록으로 전환
+  Future<void> _restoreExistingAccount() async {
+    if (!await showReplaceConfirmDialog(context) || !mounted) return;
+    final ok = await runWithLoading(context, switchToExistingAccount);
+    if (!mounted) return;
+    if (!ok) {
+      await showNoticeDialog(context,
+          title: '불러오지 못했어요', message: '잠시 후 다시 시도해주세요.');
+      return;
+    }
+    unawaited(rescheduleAlarmsFromServer());
+    await showNoticeDialog(context,
+        title: '기록을 불러왔어요', message: '전에 쓰던 약과 예약이 보여요.');
+    if (!mounted) return;
+    // 이전 계정을 구독하던 화면들을 버리고 새로 시작
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const SeniorMainScreen()),
+      (_) => false,
+    );
   }
 
   void _showComingSoon(String feature) {
@@ -403,6 +429,7 @@ class _SeniorSettingsScreenState extends State<SeniorSettingsScreen> {
   }
 
   void _showDeviceChangeInfo() {
+    final linked = AuthService.isLinkedWithGoogle;
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
@@ -411,39 +438,54 @@ class _SeniorSettingsScreenState extends State<SeniorSettingsScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _InfoItem(
-              icon: Icons.warning_amber_rounded,
-              color: const Color(0xFFFF9800),
-              text: '현재 익명 로그인 상태예요.',
-            ),
-            const SizedBox(height: 12),
-            _InfoItem(
-              icon: Icons.smartphone_rounded,
-              color: const Color(0xFFE53935),
-              text: '기기를 바꾸면 약·병원 데이터가\n모두 사라져요.',
-            ),
-            const SizedBox(height: 12),
-            _InfoItem(
-              icon: Icons.g_mobiledata_rounded,
-              color: const Color(0xFF4285F4),
-              text: 'Google 계정을 연결하면\n어떤 기기에서도 이어서 사용할 수 있어요.',
-            ),
-          ],
+          children: linked
+              ? const [
+                  _InfoItem(
+                    icon: Icons.check_circle_outline_rounded,
+                    color: Color(0xFF4CAF50),
+                    text: 'Google 계정이 연결돼 있어요.',
+                  ),
+                  SizedBox(height: 12),
+                  _InfoItem(
+                    icon: Icons.smartphone_rounded,
+                    color: Color(0xFF4285F4),
+                    text: '새 폰 첫 화면에서\n"전에 쓰던 기록 불러오기"를\n누르고 같은 계정을 고르세요.',
+                  ),
+                ]
+              : const [
+                  _InfoItem(
+                    icon: Icons.warning_amber_rounded,
+                    color: Color(0xFFFF9800),
+                    text: '현재 익명 로그인 상태예요.',
+                  ),
+                  SizedBox(height: 12),
+                  _InfoItem(
+                    icon: Icons.smartphone_rounded,
+                    color: Color(0xFFE53935),
+                    text: '기기를 바꾸면 약·병원 데이터가\n모두 사라져요.',
+                  ),
+                  SizedBox(height: 12),
+                  _InfoItem(
+                    icon: Icons.g_mobiledata_rounded,
+                    color: Color(0xFF4285F4),
+                    text: 'Google 계정을 연결해 두면\n새 폰에서 불러올 수 있어요.',
+                  ),
+                ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('닫기', style: TextStyle(fontSize: 18)),
           ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              _linkWithGoogle();
-            },
-            child: const Text('Google 연결',
-                style: TextStyle(fontSize: 18, color: Color(0xFF4285F4))),
-          ),
+          if (!linked)
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                _linkWithGoogle();
+              },
+              child: const Text('Google 연결',
+                  style: TextStyle(fontSize: 18, color: Color(0xFF4285F4))),
+            ),
         ],
       ),
     );
