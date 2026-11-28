@@ -115,8 +115,13 @@ class NotificationService {
     } catch (_) {}
   }
 
-  /// 이 기기에 걸린 모든 로컬 알람·알림 제거
-  static Future<void> cancelEverything() => _local.cancelAll();
+  /// 이 기기에 걸린 모든 알람·알림(복약·병원·스누즈)과 알람 관련 저장값 제거
+  /// — 데이터 초기화, 계정 전환에서 사용
+  static Future<void> cancelEverything() async {
+    await _local.cancelAll();
+    await PrefsService.saveScheduledAlarmIds(const []);
+    await PrefsService.saveMedicineSchedule(const {});
+  }
 
   /// 알림 응답 콜백 — 알람 인텐트로 앱이 깨어났을 때(풀스크린 자동실행 또는 배너 탭)
   /// - 화면 OFF였음(자동실행): 풀스크린 알람 화면으로 이동

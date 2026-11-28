@@ -405,6 +405,8 @@ class _SeniorSettingsScreenState extends State<SeniorSettingsScreen> {
     );
     if (ok == true && mounted) {
       await FirestoreService.clearAllData();
+      // 서버만 지우면 기기에 걸어 둔 알람이 계속 울린다
+      await NotificationService.cancelEverything();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(

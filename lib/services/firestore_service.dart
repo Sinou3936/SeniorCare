@@ -5,6 +5,7 @@ import '../models/medicine.dart';
 import '../models/medicine_log.dart';
 import '../models/appointment.dart';
 import '../models/app_notification.dart';
+import '../utils/chunked.dart';
 import '../utils/time_utils.dart';
 import '../utils/medicine_schedule.dart';
 import '../utils/user_profile_fields.dart';
@@ -576,12 +577,17 @@ class FirestoreService {
       _logs.get(),
       _appointments.get(),
     ]);
-    final batch = _db.batch();
-    for (final snap in futures) {
-      for (final doc in snap.docs) {
-        batch.delete(doc.reference);
+    final refs = [
+      for (final snap in futures)
+        for (final doc in snap.docs) doc.reference,
+    ];
+    // 복용 기록이 많이 쌓여도 한 번에 쓰기 한도를 넘지 않게 나눠서 삭제
+    for (final part in chunked(refs, 400)) {
+      final batch = _db.batch();
+      for (final ref in part) {
+        batch.delete(ref);
       }
+      await batch.commit();
     }
-    await batch.commit();
   }
 }
