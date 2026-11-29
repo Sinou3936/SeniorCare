@@ -20,7 +20,7 @@
 - [x] Firestore 보안 규칙 보강 게시 (2026-11-28)
 - [ ] 가족 연결 방식 개선 — 코드 확인과 연결을 서버에서 처리 (브랜치 `feat/server-family-link`)
   - [x] 구현·로컬 시험 (2026-11-29)
-  - [ ] ① 함수 배포 (`linkFamily`, `sendMissedDoseNotification`)
+  - [x] ① 함수 배포 (`linkFamily`, `sendMissedDoseNotification`) — 2026-11-29
   - [ ] ② 기기 두 대(계정 두 개)로 연결 확인 → main 병합 → 1.0.8 출시
   - [ ] ③ 알림 로그에 `task token ok` 확인 → `ENFORCE_TASK_TOKEN = true` 재배포
   - [ ] ④ 대부분 업데이트한 뒤 3단계 보안 규칙 게시
