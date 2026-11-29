@@ -48,7 +48,7 @@ class _SeniorMedicineAddScreenState extends State<SeniorMedicineAddScreen> {
   }
 
   static const _slotMin = {'새벽': 0, '아침': 7 * 60, '점심': 11 * 60 + 30, '저녁': 17 * 60 + 30, '취침': 20 * 60 + 30};
-  static const _slotMax = {'새벽': 6 * 60 + 30, '아침': 9 * 60, '점심': 14 * 60 + 30, '저녁': 20 * 60, '취침': 23 * 60 + 30};
+  static const _slotMax = {'새벽': 6 * 60 + 30, '아침': 9 * 60, '점심': 15 * 60, '저녁': 20 * 60, '취침': 23 * 60 + 30};
 
   void _adjustTime(String slot, int delta) {
     setState(() {
