@@ -166,19 +166,31 @@ class _FamilyCodeInputScreenState extends State<FamilyCodeInputScreen> {
 
                 if (_errorMessage != null) ...[
                   const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      const Icon(Icons.error_outline_rounded,
-                          color: Colors.redAccent, size: 20),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          _errorMessage!,
-                          style: const TextStyle(
-                              color: Colors.redAccent, fontSize: 16),
+                  // 코랄 배경에 빨간 글씨는 거의 안 보여서 흰 상자 + 진한 빨강
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.error_outline_rounded,
+                            color: Color(0xFFC62828), size: 24),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            _errorMessage!,
+                            style: const TextStyle(
+                                color: Color(0xFFC62828),
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                height: 1.4),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
                 const Spacer(),
