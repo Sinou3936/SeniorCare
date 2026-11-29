@@ -257,8 +257,8 @@ exports.sendMissedDoseNotification = functions
       messages.push({
         token: fcmToken,
         notification: {
-          title: '미복용 알림',
-          body: `부모님이 ${timeLabel} ${namesText} 아직 복용하지 않으셨어요`,
+          title: '복용 확인 알림',
+          body: `부모님의 ${timeLabel} ${namesText} 복용 체크가 확인되지 않았어요`,
         },
         data: {
           type: 'missed_dose',
