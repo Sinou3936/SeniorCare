@@ -83,36 +83,6 @@ class FirestoreService {
     return (code: code, isExpired: false);
   }
 
-  /// 가족 코드 검증 → 시니어 uid 반환 (없으면 null, 만료면 'expired')
-  static Future<String?> verifySeniorCode(String code) async {
-    final doc =
-        await _db.collection('codes').doc(code.toUpperCase()).get();
-    if (!doc.exists) return null;
-    final data = doc.data() as Map<String, dynamic>;
-    final createdAt = (data['createdAt'] as Timestamp?)?.toDate();
-    if (createdAt != null) {
-      final isExpired = kstNow().difference(createdAt).inMinutes >=
-          _codeExpireMinutes;
-      if (isExpired) return 'expired';
-    }
-    return data['ownerUid'] as String?;
-  }
-
-  /// 가족: 시니어와 연결 (양방향 기록)
-  static Future<void> linkToSenior(String seniorUid) async {
-    final familyUid = AuthService.uid!;
-    // 가족 doc에 시니어 uid 저장
-    await _users.doc(familyUid).set(
-      {'linkedSeniorUid': seniorUid},
-      SetOptions(merge: true),
-    );
-    // 시니어 doc에 가족 uid 추가
-    await _users.doc(seniorUid).set(
-      {'linkedFamilyUids': FieldValue.arrayUnion([familyUid])},
-      SetOptions(merge: true),
-    );
-  }
-
   /// 마지막 로그인 시각·익명 여부 갱신.
   /// 미사용 계정 정리 판단용으로 Firebase 콘솔에서 확인한다.
   /// 가입일(createdAt)은 Cloud Functions 가 계정 생성 시 한 번만 기록한다.

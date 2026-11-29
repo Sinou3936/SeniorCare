@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/connectivity_service.dart';
-import '../../services/firestore_service.dart';
+import '../../services/family_link_service.dart';
 import '../../services/prefs_service.dart';
 import '../../utils/tap_guard.dart';
 import 'family_main_screen.dart';
@@ -53,38 +53,32 @@ class _FamilyCodeInputScreenState extends State<FamilyCodeInputScreen> {
       _errorMessage = null;
     });
 
-    final seniorUid = await FirestoreService.verifySeniorCode(_code);
+    final result = await FamilyLinkService.link(_code);
 
     if (!mounted) return;
 
-    if (seniorUid == 'expired') {
+    final seniorUid = result.seniorUid;
+    if (seniorUid == null) {
       setState(() {
         _isLoading = false;
-        _errorMessage = '만료된 코드예요. 부모님께 새 코드를 요청하세요.';
+        _errorMessage = result.error;
         _controller.clear();
       });
       _focusNode.requestFocus();
-    } else if (seniorUid != null) {
-      await FirestoreService.linkToSenior(seniorUid);
-      await PrefsService.saveLinkedSeniorUid(seniorUid);
-      await PrefsService.saveMode('family');
-      if (!mounted) return;
-      // 이전 스택(모드선택·코드입력) 전부 제거 → 가족 메인을 루트로.
-      // (코드입력은 push로 띄워 뒤로가기가 모드선택으로 가지만, 연결 성공 후엔
-      //  가족 메인이 루트여야 뒤로가기가 앱 종료로 동작)
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (_) => const FamilyMainScreen()),
-        (route) => false,
-      );
-    } else {
-      setState(() {
-        _isLoading = false;
-        _errorMessage = '코드를 찾을 수 없어요. 다시 확인해주세요.';
-        _controller.clear();
-      });
-      _focusNode.requestFocus();
+      return;
     }
+
+    await PrefsService.saveLinkedSeniorUid(seniorUid);
+    await PrefsService.saveMode('family');
+    if (!mounted) return;
+    // 이전 스택(모드선택·코드입력) 전부 제거 → 가족 메인을 루트로.
+    // (코드입력은 push로 띄워 뒤로가기가 모드선택으로 가지만, 연결 성공 후엔
+    //  가족 메인이 루트여야 뒤로가기가 앱 종료로 동작)
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const FamilyMainScreen()),
+      (route) => false,
+    );
   }
 
   @override
@@ -172,19 +166,31 @@ class _FamilyCodeInputScreenState extends State<FamilyCodeInputScreen> {
 
                 if (_errorMessage != null) ...[
                   const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      const Icon(Icons.error_outline_rounded,
-                          color: Colors.redAccent, size: 20),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          _errorMessage!,
-                          style: const TextStyle(
-                              color: Colors.redAccent, fontSize: 16),
+                  // 코랄 배경에 빨간 글씨는 거의 안 보여서 흰 상자 + 진한 빨강
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.error_outline_rounded,
+                            color: Color(0xFFC62828), size: 24),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            _errorMessage!,
+                            style: const TextStyle(
+                                color: Color(0xFFC62828),
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                height: 1.4),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
                 const Spacer(),
