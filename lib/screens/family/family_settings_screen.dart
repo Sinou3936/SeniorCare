@@ -90,8 +90,8 @@ class _FamilySettingsScreenState extends State<FamilySettingsScreen> {
                           _SwitchTile(
                             icon: Icons.notifications_outlined,
                             iconColor: const Color(0xFFE8896A),
-                            title: '미복용 알림',
-                            subtitle: '부모님이 약을 안 드셨을 때 알림',
+                            title: '복용 확인 알림',
+                            subtitle: '부모님의 복용 체크가 없을 때 알림',
                             value: _notificationEnabled,
                             onChanged: (v) async {
                               setState(() => _notificationEnabled = v);

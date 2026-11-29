@@ -9,6 +9,7 @@ import '../../utils/tap_guard.dart';
 import '../../utils/time_utils.dart';
 import '../../widgets/duration_selector.dart';
 import '../../widgets/medicine_name_picker.dart';
+import '../../widgets/time_adjuster.dart';
 
 class SeniorMedicineAddScreen extends StatefulWidget {
   const SeniorMedicineAddScreen({super.key});
@@ -270,29 +271,7 @@ class _TimeRow extends StatelessWidget {
           if (enabled)
             Padding(
               padding: const EdgeInsets.only(top: 8, bottom: 4),
-              child: FittedBox(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _AdjBtn(label: '- 1h', onTap: () => onAdjust(-60)),
-                    const SizedBox(width: 6),
-                    _AdjBtn(label: '- 30m', onTap: () => onAdjust(-30)),
-                    const SizedBox(width: 14),
-                    Text(
-                      formattedTime,
-                      style: const TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFFE8896A),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    _AdjBtn(label: '+ 30m', onTap: () => onAdjust(30)),
-                    const SizedBox(width: 6),
-                    _AdjBtn(label: '+ 1h', onTap: () => onAdjust(60)),
-                  ],
-                ),
-              ),
+              child: TimeAdjuster(time: formattedTime, onAdjust: onAdjust),
             ),
         ],
       ),
@@ -363,35 +342,6 @@ class MedicineTypeButton extends StatelessWidget {
           ),
         ],
 
-      ),
-    );
-  }
-}
-
-class _AdjBtn extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-
-  const _AdjBtn({required this.label, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: const Color(0xFFE8896A).withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Text(
-          label,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFFE8896A),
-          ),
-        ),
       ),
     );
   }
