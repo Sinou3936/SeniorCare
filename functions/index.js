@@ -6,6 +6,10 @@ const { getAuth } = require('firebase-admin/auth');
 const { buildProfileFromAuthUser } = require('./user_profile');
 const { CloudTasksClient } = require('@google-cloud/tasks');
 const nodemailer = require('nodemailer');
+const { OAuth2Client } = require('google-auth-library');
+const { FieldValue } = require('firebase-admin/firestore');
+const { linkFamily, LinkError } = require('./family_link');
+const { checkTaskToken } = require('./task_auth');
 
 initializeApp();
 
@@ -126,6 +130,45 @@ exports.scheduleMissedDoseCheck = functions
     return null;
   });
 
+const TASK_SERVICE_ACCOUNT = `${PROJECT_ID}@appspot.gserviceaccount.com`;
+// false: 토큰 검증 결과를 로그로만 남김 / true: 검증 실패 요청 거부.
+// 배포 후 실제 알림 로그에 'task token ok' 가 확인되면 true 로 바꿔 다시 배포한다.
+const ENFORCE_TASK_TOKEN = false;
+const oauthClient = new OAuth2Client();
+
+async function verifyIdToken(idToken, audience) {
+  const ticket = await oauthClient.verifyIdToken({ idToken, audience });
+  return ticket.getPayload();
+}
+
+/**
+ * 가족 연결 — 코드 확인(존재·만료·시도 제한)과 양방향 연결 기록을 서버에서 처리
+ */
+exports.linkFamily = functions
+  .region('asia-northeast3')
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError('unauthenticated', '인증이 필요합니다.');
+    }
+    try {
+      return await linkFamily({
+        db,
+        FieldValue,
+        uid: context.auth.uid,
+        code: data && data.code,
+        nowMs: Date.now(),
+      });
+    } catch (error) {
+      if (!(error instanceof LinkError)) throw error;
+      const status = {
+        'code-not-found': 'not-found',
+        'code-expired': 'failed-precondition',
+        'too-many-attempts': 'resource-exhausted',
+      }[error.reason];
+      throw new functions.https.HttpsError(status, error.reason);
+    }
+  });
+
 /**
  * Cloud Task 핸들러 — 해당 시간대(slotMillis) 미복용 로그 전부 모아 보호자에게 FCM 1개 발송
  */
@@ -135,6 +178,22 @@ exports.sendMissedDoseNotification = functions
     if (!req.headers['x-cloudtasks-queuename']) {
       res.sendStatus(403);
       return;
+    }
+
+    const auth = await checkTaskToken({
+      authorization: req.headers.authorization,
+      audience: FUNCTION_URL,
+      serviceAccount: TASK_SERVICE_ACCOUNT,
+      verify: verifyIdToken,
+    });
+    if (auth.ok) {
+      console.log('task token ok');
+    } else {
+      console.warn(`task token rejected: ${auth.reason} (enforce=${ENFORCE_TASK_TOKEN})`);
+      if (ENFORCE_TASK_TOKEN) {
+        res.sendStatus(403);
+        return;
+      }
     }
 
     const { uid, slotMillis } = req.body;
