@@ -26,7 +26,8 @@
   - [x] ① 함수 배포 (`linkFamily`, `sendMissedDoseNotification`) — 2026-11-29
   - [x] ② 연결·해제 확인, main 병합 (2026-11-29)
   - [ ] 1.0.8 버전 올리고 AAB 빌드·업로드
-  - [ ] ③ 알림 로그에 `task token ok` 확인 → `ENFORCE_TASK_TOKEN = true` 재배포
+  - [x] ③ 알림 로그 `task token ok` 확인 → 검증 강제 배포 (2026-11-29)
+  - [ ] ③-2 강제 후 첫 알림 작업 로그가 200 인지 확인
   - [ ] ④ 대부분 업데이트한 뒤 3단계 보안 규칙 게시
 - [ ] (보류, 2026-11-29) `linkFamily` 에 App Check 추가 — 사용자가 늘거나 비정상 시도가 보이면.
   함수 하나에만 적용할 것(Firestore 전체 강제는 구버전 앱이 멈춤)

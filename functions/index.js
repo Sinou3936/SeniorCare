@@ -132,8 +132,8 @@ exports.scheduleMissedDoseCheck = functions
 
 const TASK_SERVICE_ACCOUNT = `${PROJECT_ID}@appspot.gserviceaccount.com`;
 // false: 토큰 검증 결과를 로그로만 남김 / true: 검증 실패 요청 거부.
-// 배포 후 실제 알림 로그에 'task token ok' 가 확인되면 true 로 바꿔 다시 배포한다.
-const ENFORCE_TASK_TOKEN = false;
+// 2026-11-29 실제 알림 로그에서 'task token ok' 확인 후 true. 알림이 끊기면 false 로 되돌려 배포.
+const ENFORCE_TASK_TOKEN = true;
 const oauthClient = new OAuth2Client();
 
 async function verifyIdToken(idToken, audience) {
